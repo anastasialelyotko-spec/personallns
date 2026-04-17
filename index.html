@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Wallet Cards</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #f3f3f4;
+      --text: #17181b;
+      --muted: #8f949d;
+      --dark: #202226;
+      --orange: #ef8b62;
+      --orange-2: #f6a06f;
+      --blue: #6da9ff;
+      --blue-2: #88b8ff;
+      --yellow: #f0bf46;
+      --green: #67c985;
+      --shadow: 0 18px 48px rgba(15,18,25,.14);
+      --shadow-strong: 0 26px 64px rgba(15,18,25,.22);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 0%, rgba(239,139,98,.14), transparent 24%),
+        radial-gradient(circle at 100% 100%, rgba(109,169,255,.12), transparent 22%),
+        linear-gradient(180deg, #f6f6f7 0%, #ececef 100%);
+    }
+
+    .app {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(22px, env(safe-area-inset-bottom));
+      position: relative;
+      overflow: hidden;
+    }
+
+    .screen {
+      min-height: calc(100vh - 38px);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      transition: filter .35s ease;
+    }
+
+    .screen.blurred { filter: blur(10px); }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .profile-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #96c1ff, #6da9ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow);
+      color: white;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .hello {
+      font-size: 15px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .name {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: -.03em;
+      min-height: 22px;
+    }
+
+    .icon-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,.05);
+      background: rgba(255,255,255,.62);
+      box-shadow: 0 10px 24px rgba(15,18,25,.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      font-size: 21px;
+      backdrop-filter: blur(10px);
+    }
+
+    .cards-stage {
+      position: relative;
+      height: 260px;
+      margin-top: 2px;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .side-card {
+      position: absolute;
+      left: 50%;
+      width: 88%;
+      height: 178px;
+      border-radius: 28px;
+      box-shadow: 0 18px 34px rgba(0,0,0,.10);
+      transition: transform .22s ease, opacity .22s ease, background .22s ease;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .side-card.left {
+      top: 6px;
+      transform: translateX(-50%) scale(.97);
+      opacity: .96;
+      z-index: 1;
+    }
+
+    .side-card.right {
+      top: 24px;
+      transform: translateX(-50%) scale(.94);
+      opacity: .93;
+      z-index: 2;
+    }
+
+    .card-shell {
+      position: absolute;
+      left: 50%;
+      top: 42px;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 350px;
+      transition: transform .16s ease, opacity .16s ease;
+      z-index: 3;
+    }
+
+    .main-card {
+      position: relative;
+      height: 188px;
+      border-radius: 30px;
+      padding: 20px 20px 18px;
+      color: white;
+      overflow: hidden;
+      box-shadow: var(--shadow-strong);
+      transition: background .22s ease, color .22s ease;
+    }
+
+    .main-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,0) 38%),
+        radial-gradient(circle at 80% 0%, rgba(255,255,255,.12), transparent 28%);
+      pointer-events: none;
+    }
+
+    .card-number-small {
+      position: relative;
+      z-index: 1;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      opacity: .92;
+    }
+
+    .brand-mark {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      width: 44px;
+      height: 28px;
+      z-index: 1;
+    }
+
+    .brand-mark::before,
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.78);
+    }
+
+    .brand-mark::before { left: 0; }
+    .brand-mark::after { right: 0; background: rgba(255,210,170,.86); }
+
+    .number-wrap {
+      margin-top: 30px;
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+
+    .balance-number {
+      font-size: 56px;
+      line-height: .98;
+      font-weight: 900;
+      letter-spacing: -.06em;
+      white-space: nowrap;
+    }
+
+    .slider-card,
+    .terms-card {
+      border-radius: 28px;
+      background: rgba(255,255,255,.72);
+      border: 1px solid rgba(0,0,0,.04);
+      box-shadow: 0 14px 38px rgba(15,18,25,.08);
+      backdrop-filter: blur(12px);
+      padding: 18px;
+    }
+
+    .value-head,
+    .terms-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .current-value,
+    .current-term {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--dark);
+    }
+
+    .range-wrap {
+      margin-top: 8px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1f2127, #1f2127) 0/0% 100% no-repeat, rgba(0,0,0,.08);
+      outline: none;
+      transition: background-size .16s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, var(--orange), var(--orange-2));
+      border: 4px solid white;
+      box-shadow: 0 8px 18px rgba(239,139,98,.28);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, var(--orange), var(--orange-2));
+      border: 4px solid white;
+      box-shadow: 0 8px 18px rgba(239,139,98,.28);
+      cursor: pointer;
+    }
+
+    .term-scale {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .ok-btn {
+      margin-top: auto;
+      width: 100%;
+      height: 58px;
+      border: none;
+      border-radius: 20px;
+      background: linear-gradient(90deg, #1f2127, #2f343b);
+      color: white;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: -.02em;
+      box-shadow: 0 22px 30px rgba(15,18,25,.16);
+      transition: transform .18s ease, opacity .18s ease;
+    }
+
+    .ok-btn:active { transform: scale(.985); }
+
+    .success {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,.2);
+      backdrop-filter: blur(16px);
+      z-index: 30;
+      overflow: hidden;
+    }
+
+    .success.show { display: flex; }
+
+    .wallet-scene {
+      width: 260px;
+      height: 240px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .wallet-base {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 26px;
+      height: 126px;
+      border-radius: 28px;
+      background: linear-gradient(180deg, #212329, #101115);
+      box-shadow: 0 30px 50px rgba(0,0,0,.22);
+      overflow: hidden;
+    }
+
+    .wallet-base::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 18px;
+      background: rgba(255,255,255,.04);
+    }
+
+    .wallet-slot {
+      position: absolute;
+      left: 42px;
+      right: 42px;
+      top: 90px;
+      height: 84px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.04);
+    }
+
+    .insert-card {
+      position: absolute;
+      left: 48px;
+      right: 48px;
+      top: 10px;
+      height: 150px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, #ef8b62, #f4a06f 55%, #e67a50 100%);
+      box-shadow: 0 22px 42px rgba(239,139,98,.26);
+      animation: insertCard .9s cubic-bezier(.22,.9,.18,1) forwards;
+      overflow: hidden;
+    }
+
+    .insert-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,0) 40%);
+    }
+
+    .insert-card::after {
+      content: "";
+      position: absolute;
+      right: 22px;
+      top: 20px;
+      width: 42px;
+      height: 26px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255,255,255,.88), rgba(255,220,180,.95));
+      box-shadow: -16px 0 0 rgba(255,255,255,.68);
+    }
+
+    .insert-chip {
+      position: absolute;
+      left: 22px;
+      top: 22px;
+      width: 24px;
+      height: 18px;
+      border-radius: 5px;
+      background: rgba(255,255,255,.78);
+    }
+
+    .confetti,
+    .bursts {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -24px;
+      width: 10px;
+      height: 18px;
+      border-radius: 4px;
+      opacity: 0;
+      animation: fall 1.9s linear forwards;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+      8% { opacity: 1; }
+      75% { opacity: 1; }
+      100% { transform: translateY(148vh) rotate(860deg); opacity: 0; }
+    }
+
+    .burst {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .spark {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 4px;
+      height: 30px;
+      border-radius: 999px;
+      opacity: 0;
+      animation: spark .95s ease-out forwards;
+    }
+
+    @keyframes spark {
+      0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; }
+      18% { opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.18); opacity: 0; }
+    }
+
+    @keyframes insertCard {
+      0% { transform: translateY(-58px) scale(.96); opacity: 0; }
+      38% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(102px) scale(.98); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="screen" id="mainScreen">
+      <div class="topbar">
+        <div class="profile-wrap">
+          <div class="avatar">S</div>
+          <div>
+            <div class="hello">Hello</div>
+            <div class="name"></div>
+          </div>
+        </div>
+        <div class="icon-row">
+          <button class="icon-btn" type="button">⌕</button>
+          <button class="icon-btn" type="button">◌</button>
+        </div>
+      </div>
+
+      <div class="cards-stage" id="cardsStage">
+        <div class="side-card left" id="leftCard"></div>
+        <div class="side-card right" id="rightCard"></div>
+
+        <div class="card-shell" id="cardShell">
+          <div class="main-card" id="mainCard">
+            <div class="card-number-small">**** 4578</div>
+            <div class="brand-mark"></div>
+            <div class="number-wrap">
+              <div class="balance-number" id="balanceNumber">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slider-card">
+        <div class="value-head">
+          <div></div>
+          <div class="current-value" id="amountLabel">0</div>
+        </div>
+        <div class="range-wrap">
+          <input type="range" id="amountRange" min="0" max="100" step="1" value="0" />
+        </div>
+      </div>
+
+      <div class="terms-card">
+        <div class="terms-head">
+          <div class="label">Select terms</div>
+          <div class="current-term" id="termLabel">4 months</div>
+        </div>
+        <div class="range-wrap">
+          <input type="range" id="termRange" min="0" max="3" step="1" value="0" />
+          <div class="term-scale">
+            <span>4 months</span>
+            <span>5 months</span>
+            <span>6 months</span>
+            <span>7 months</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="ok-btn" id="okBtn">OK</button>
+    </section>
+
+    <div class="success" id="successScreen">
+      <div class="confetti" id="confetti"></div>
+      <div class="bursts" id="bursts"></div>
+      <div class="wallet-scene">
+        <div class="insert-card">
+          <div class="insert-chip"></div>
+        </div>
+        <div class="wallet-slot"></div>
+        <div class="wallet-base"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const cardThemes = [
+      {
+        left: 'linear-gradient(135deg,#ef8b62,#f4a06f 55%,#e67a50)',
+        main: 'linear-gradient(135deg,#1b1d21 0%,#2c3036 66%,#23262c 100%)',
+        right: 'linear-gradient(135deg,#7eb4ff,#6da9ff 58%,#95c0ff)',
+        mainText: '#ffffff'
+      },
+      {
+        left: 'linear-gradient(135deg,#7eb4ff,#6da9ff 58%,#95c0ff)',
+        main: 'linear-gradient(135deg,#ef8b62,#f4a06f 55%,#e67a50)',
+        right: 'linear-gradient(135deg,#ffd48a,#f0bf46 58%,#ffe09e)',
+        mainText: '#ffffff'
+      },
+      {
+        left: 'linear-gradient(135deg,#ffd48a,#f0bf46 58%,#ffe09e)',
+        main: 'linear-gradient(135deg,#7eb4ff,#6da9ff 58%,#95c0ff)',
+        right: 'linear-gradient(135deg,#96dfaa,#67c985 58%,#b4e8c2)',
+        mainText: '#ffffff'
+      },
+      {
+        left: 'linear-gradient(135deg,#96dfaa,#67c985 58%,#b4e8c2)',
+        main: 'linear-gradient(135deg,#1b1d21 0%,#2c3036 66%,#23262c 100%)',
+        right: 'linear-gradient(135deg,#ef8b62,#f4a06f 55%,#e67a50)',
+        mainText: '#ffffff'
+      }
+    ];
+
+    const months = ['4 months', '5 months', '6 months', '7 months'];
+    const amountBreakpoints = [0, 2480, 12640, 48990];
+
+    const mainScreen = document.getElementById('mainScreen');
+    const leftCard = document.getElementById('leftCard');
+    const mainCard = document.getElementById('mainCard');
+    const rightCard = document.getElementById('rightCard');
+    const cardShell = document.getElementById('cardShell');
+    const cardsStage = document.getElementById('cardsStage');
+    const amountRange = document.getElementById('amountRange');
+    const termRange = document.getElementById('termRange');
+    const amountLabel = document.getElementById('amountLabel');
+    const balanceNumber = document.getElementById('balanceNumber');
+    const termLabel = document.getElementById('termLabel');
+    const okBtn = document.getElementById('okBtn');
+    const successScreen = document.getElementById('successScreen');
+    const confetti = document.getElementById('confetti');
+    const bursts = document.getElementById('bursts');
+
+    let activeTheme = 0;
+    let startX = 0;
+    let startY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let dragging = false;
+    let dragMode = null;
+    let lastVerticalStep = 0;
+
+    function applyTheme() {
+      const current = cardThemes[activeTheme];
+      leftCard.style.background = current.left;
+      mainCard.style.background = current.main;
+      rightCard.style.background = current.right;
+      mainCard.style.color = current.mainText;
+    }
+
+    function rotateCards(direction) {
+      activeTheme = (activeTheme + direction + cardThemes.length) % cardThemes.length;
+      applyTheme();
+    }
+
+    function animateAmount(target) {
+      const start = Number(balanceNumber.textContent.replace(/,/g, '')) || 0;
+      const duration = 360;
+      const startTime = performance.now();
+
+      function tick(now) {
+        const progress = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const value = Math.round(start + (target - start) * eased);
+        balanceNumber.textContent = value.toLocaleString('en-US');
+        amountLabel.textContent = value.toLocaleString('en-US');
+        if (progress < 1) requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    function amountFromRange(value) {
+      const pct = value / 100;
+      if (pct <= 0.33) {
+        return Math.round((pct / 0.33) * amountBreakpoints[1]);
+      }
+      if (pct <= 0.66) {
+        const local = (pct - 0.33) / 0.33;
+        return Math.round(amountBreakpoints[1] + (amountBreakpoints[2] - amountBreakpoints[1]) * local);
+      }
+      const local = (pct - 0.66) / 0.34;
+      return Math.round(amountBreakpoints[2] + (amountBreakpoints[3] - amountBreakpoints[2]) * local);
+    }
+
+    function updateRangeFill(input) {
+      const max = Number(input.max) || 1;
+      const value = Number(input.value);
+      const percent = (value / max) * 100;
+      input.style.backgroundSize = `${percent}% 100%`;
+    }
+
+    amountRange.addEventListener('input', () => {
+      updateRangeFill(amountRange);
+      animateAmount(amountFromRange(Number(amountRange.value)));
+    });
+
+    termRange.addEventListener('input', () => {
+      updateRangeFill(termRange);
+      termLabel.textContent = months[Number(termRange.value)];
+    });
+
+    cardsStage.addEventListener('pointerdown', (event) => {
+      dragging = true;
+      dragMode = null;
+      startX = event.clientX;
+      startY = event.clientY;
+      currentX = 0;
+      currentY = 0;
+      lastVerticalStep = 0;
+      cardShell.setPointerCapture(event.pointerId);
+    });
+
+    cardsStage.addEventListener('pointermove', (event) => {
+      if (!dragging) return;
+
+      currentX = event.clientX - startX;
+      currentY = event.clientY - startY;
+
+      if (!dragMode) {
+        if (Math.abs(currentY) > 12 && Math.abs(currentY) > Math.abs(currentX)) {
+          dragMode = 'vertical';
+        } else if (Math.abs(currentX) > 12) {
+          dragMode = 'horizontal';
+        } else {
+          return;
+        }
+      }
+
+      if (dragMode === 'horizontal') {
+        cardShell.style.transform = `translateX(calc(-50% + ${currentX}px)) rotate(${currentX / 18}deg)`;
+      }
+
+      if (dragMode === 'vertical') {
+        const limitedY = Math.max(0, Math.min(currentY, 180));
+        const tilt = limitedY / 30;
+        cardShell.style.transform = `translateX(-50%) translateY(${limitedY}px) rotate(${tilt}deg)`;
+
+        const step = Math.floor(limitedY / 40);
+        while (step > lastVerticalStep) {
+          rotateCards(1);
+          lastVerticalStep += 1;
+        }
+      }
+    });
+
+    function endSwipe() {
+      if (!dragging) return;
+      dragging = false;
+
+      if (dragMode === 'horizontal' && Math.abs(currentX) > 70) {
+        const direction = currentX > 0 ? -1 : 1;
+        const outDirection = currentX > 0 ? 1 : -1;
+        cardShell.style.transition = 'transform .22s ease, opacity .22s ease';
+        cardShell.style.transform = `translateX(calc(-50% + ${outDirection * 320}px)) rotate(${outDirection * 16}deg)`;
+        cardShell.style.opacity = '0';
+
+        setTimeout(() => {
+          rotateCards(direction);
+          cardShell.style.transition = 'none';
+          cardShell.style.transform = 'translateX(-50%)';
+          cardShell.style.opacity = '1';
+          requestAnimationFrame(() => {
+            cardShell.style.transition = 'transform .18s ease';
+          });
+        }, 220);
+      } else {
+        cardShell.style.transition = 'transform .22s ease, opacity .22s ease';
+        cardShell.style.transform = 'translateX(-50%)';
+        cardShell.style.opacity = '1';
+        setTimeout(() => { cardShell.style.transition = ''; }, 220);
+      }
+
+      dragMode = null;
+      lastVerticalStep = 0;
+    }
+
+    cardsStage.addEventListener('pointerup', endSwipe);
+    cardsStage.addEventListener('pointercancel', endSwipe);
+
+    function makeConfetti() {
+      confetti.innerHTML = '';
+      const colors = ['#ef8b62', '#f6a06f', '#6da9ff', '#f0bf46', '#ffffff', '#202226'];
+
+      for (let i = 0; i < 260; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + '%';
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDelay = (Math.random() * .55) + 's';
+        piece.style.animationDuration = (1.3 + Math.random() * 1.1) + 's';
+        piece.style.width = (6 + Math.random() * 10) + 'px';
+        piece.style.height = (10 + Math.random() * 16) + 'px';
+        confetti.appendChild(piece);
+      }
+    }
+
+    function makeBursts() {
+      bursts.innerHTML = '';
+      const colors = ['#ef8b62', '#f6a06f', '#6da9ff', '#f0bf46', '#ffffff'];
+      const points = [
+        { x: 12, y: 20 },
+        { x: 24, y: 32 },
+        { x: 50, y: 14 },
+        { x: 76, y: 28 },
+        { x: 88, y: 18 },
+        { x: 16, y: 62 },
+        { x: 34, y: 74 },
+        { x: 50, y: 82 },
+        { x: 68, y: 72 },
+        { x: 84, y: 60 }
+      ];
+
+      points.forEach((point, idx) => {
+        const burst = document.createElement('div');
+        burst.className = 'burst';
+        burst.style.left = point.x + '%';
+        burst.style.top = point.y + '%';
+
+        for (let i = 0; i < 12; i++) {
+          const spark = document.createElement('div');
+          spark.className = 'spark';
+          spark.style.background = colors[(i + idx) % colors.length];
+          spark.style.transform = `translate(-50%, -50%) rotate(${i * 30}deg) translateY(-18px)`;
+          spark.style.animationDelay = `${idx * 0.08}s`;
+          burst.appendChild(spark);
+        }
+
+        bursts.appendChild(burst);
+      });
+    }
+
+    okBtn.addEventListener('click', () => {
+      mainScreen.classList.add('blurred');
+      successScreen.classList.add('show');
+      makeConfetti();
+      makeBursts();
+    });
+
+    applyTheme();
+    updateRangeFill(amountRange);
+    updateRangeFill(termRange);
+    animateAmount(0);
+  </script>
+</body>
+</html>
